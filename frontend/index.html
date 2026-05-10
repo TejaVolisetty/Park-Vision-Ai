@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ParkVision AI — Smart Parking Intelligence</title>
+  <meta name="description"
+    content="Real-time parking lot occupancy detection powered by Google Gemini Vision AI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- ══ AMBIENT BACKGROUND ══ -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+    <canvas id="gridCanvas"></canvas>
+  </div>
+
+  <!-- ══════════════ NAV BAR ══════════════ -->
+  <nav id="navbar">
+    <div class="nav-left">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="17" fill="url(#lg1)" opacity="0.15" />
+            <path d="M9 22 Q14 10 22 13 Q29 8 27 20 Q22 15 18 20 Q13 25 9 22Z" fill="url(#lg1)" />
+            <circle cx="23" cy="12" r="2.5" fill="#fff" opacity="0.9" />
+            <defs>
+              <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#14b8a6" />
+                <stop offset="100%" stop-color="#6366f1" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="logo-text-wrap">
+          <span class="logo-name">ParkVision <span class="logo-ai">AI</span></span>
+          <span class="logo-sub">Intelligence System</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CENTER NAV LINKS ── -->
+    <div class="nav-center">
+      <a href="index.html" class="nav-link nav-link-active">Dashboard</a>
+      <a href="about.html" class="nav-link">About</a>
+    </div>
+
+    <div class="nav-right">
+      <div class="live-ticker">
+        <span class="ticker-dot"></span>
+        <span class="ticker-label">LIVE</span>
+        <span class="ticker-time" id="navClock">--:--:--</span>
+      </div>
+      <div class="nav-sep"></div>
+      <div class="sys-status-wrap">
+        <span class="sys-label">System Status</span>
+        <span class="sys-online" id="sysStatus"><span class="dot-green"></span> GEMINI ONLINE</span>
+      </div>
+    </div>
+  </nav>
+
+
+
+  <!-- ══════════════ STAT CARDS ══════════════ -->
+  <div class="stats-row">
+    <div class="stat-card reveal" style="--delay:0ms">
+      <div class="sc-glow sc-glow-blue"></div>
+      <div class="sc-top">
+        <span class="sc-label">Total Capacity</span>
+        <div class="sc-icon sc-icon-blue">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+            <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
+            <path
+              d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1v-5h2.038A2 2 0 0115 11.137V15h.95a1 1 0 100-2H15v-1.862a4 4 0 00-1.172-2.828l-1-1A4 4 0 009.999 8H4V5a1 1 0 00-1-1z" />
+          </svg>
+        </div>
+      </div>
+      <div class="sc-value" id="scTotal">24</div>
+      <div class="sc-sub muted">Fixed Allocation</div>
+      <div class="sc-sparkline">
+        <div class="spark-bar" style="height:40%"></div>
+        <div class="spark-bar" style="height:60%"></div>
+        <div class="spark-bar" style="height:50%"></div>
+        <div class="spark-bar" style="height:80%"></div>
+        <div class="spark-bar" style="height:70%"></div>
+        <div class="spark-bar" style="height:100%"></div>
+      </div>
+    </div>
+
+    <div class="stat-card reveal" style="--delay:80ms">
+      <div class="sc-glow sc-glow-green"></div>
+      <div class="sc-top">
+        <span class="sc-label">Available Slots</span>
+        <div class="sc-icon sc-icon-green">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+            <path fill-rule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+              clip-rule="evenodd" />
+          </svg>
+        </div>
+      </div>
+      <div class="sc-value green" id="scFree">--</div>
+      <div class="sc-sub green" id="scFreeChange">Initializing…</div>
+      <div class="sc-bar-wrap">
+        <div class="sc-bar sc-bar-green" id="scFreeBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="stat-card reveal" style="--delay:160ms">
+      <div class="sc-glow sc-glow-red"></div>
+      <div class="sc-top">
+        <span class="sc-label">Occupied</span>
+        <div class="sc-icon sc-icon-red">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+            <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
+            <path
+              d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V9h4a2 2 0 012 2v4h.95a1 1 0 100-2H16V9a4 4 0 00-4-4H3z" />
+          </svg>
+        </div>
+      </div>
+      <div class="sc-value red" id="scOccupied">--</div>
+      <div class="sc-sub red" id="scOccChange">Initializing…</div>
+      <div class="sc-bar-wrap">
+        <div class="sc-bar sc-bar-red" id="scOccBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="stat-card reveal" style="--delay:240ms">
+      <div class="sc-glow sc-glow-yellow"></div>
+      <div class="sc-top">
+        <span class="sc-label">Occupancy Rate</span>
+        <div class="sc-icon sc-icon-yellow">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+            <path
+              d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
+          </svg>
+        </div>
+      </div>
+      <div class="sc-value" id="scRate">--%</div>
+      <div class="occ-bar-wrap">
+        <div class="occ-bar-track">
+          <div class="occ-fill" id="scRateBar" style="width:0%"></div>
+        </div>
+        <span class="occ-pct" id="scRatePct">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ MAIN GRID ══════════════ -->
+  <div class="main-grid">
+
+    <!-- ── LEFT: LIVE FEED ── -->
+    <section class="panel feed-panel reveal" style="--delay:100ms">
+      <div class="panel-header">
+        <div class="ph-left">
+          <span class="rec-dot"></span>
+          <h2 class="panel-title">Live AI Feed</h2>
+          <span class="panel-subtitle">Beach Parking Lot · Gemini Vision Stream</span>
+        </div>
+        <div class="ph-right">
+          <div class="cam-badge">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="12" height="12">
+              <path
+                d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" />
+            </svg>
+            CAM-01 · LOCAL
+          </div>
+        </div>
+      </div>
+
+      <div class="video-wrapper">
+        <img id="videoFeed" src="http://localhost:5000/api/feed" data-base="http://localhost:5000/api/feed" data-fallback="latest_frame.jpg"
+          alt="Live Beach Parking Lot Camera — Gemini Vision" />
+
+        <!-- Overlays -->
+        <div class="vid-overlay-tl">
+          <div class="vid-badge-rec">● REC</div>
+          <div class="vid-badge-model">Gemini Flash</div>
+        </div>
+        <div class="vid-overlay-tr">
+          <div class="vid-badge-det" id="vehicleCount">0 VEHICLES</div>
+        </div>
+        <div class="vid-overlay-bl">
+          <span class="vid-conf">Conf: <strong id="aiConf">99.1%</strong></span>
+          <span class="vid-lat">Latency: <strong id="aiLatency">22ms</strong></span>
+        </div>
+        <div class="vid-overlay-br">
+          <span class="vid-next">Next scan: <strong id="countdown">2</strong>s</span>
+        </div>
+
+        <!-- Scanline + corner brackets -->
+        <div class="vid-scanline"></div>
+        <div class="vid-corner vid-corner-tl"></div>
+        <div class="vid-corner vid-corner-tr"></div>
+        <div class="vid-corner vid-corner-bl"></div>
+        <div class="vid-corner vid-corner-br"></div>
+
+        <!-- Pause overlay -->
+        <div class="vid-pause-overlay" id="pauseOverlay" style="display:none">
+          <div class="pause-icon-big">⏸</div>
+          <span>Feed Paused</span>
+        </div>
+      </div>
+
+      <div class="feed-controls">
+        <button class="ctrl-btn ctrl-pause" id="btnPause" onclick="togglePause()" title="Pause/Resume">
+          <svg id="pauseIcon" viewBox="0 0 20 20" fill="currentColor" width="15" height="15">
+            <path fill-rule="evenodd"
+              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm4-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z"
+              clip-rule="evenodd" />
+          </svg>
+          <span id="pauseLabel">Pause</span>
+        </button>
+        <button class="ctrl-btn" onclick="switchWebcam()" title="Switch to Webcam">Webcam</button>
+        <label class="ctrl-btn" style="cursor:pointer; margin: 0;">
+          Video
+          <input type="file" id="videoUpload" accept="video/*" style="display:none" onchange="uploadVideo(this)">
+        </label>
+        <div class="feed-stats-inline">
+          <div class="fsi-item">
+            <span class="fsi-label">Model</span>
+            <span class="fsi-val" id="detModel">Gemini 1.5</span>
+          </div>
+          <div class="fsi-divider"></div>
+          <div class="fsi-item">
+            <span class="fsi-label">Vehicles</span>
+            <span class="fsi-val" id="vehicleCountInline">--</span>
+          </div>
+          <div class="fsi-divider"></div>
+          <div class="fsi-item">
+            <span class="fsi-label">Source</span>
+            <span class="fsi-val" id="sourceMode">Local</span>
+          </div>
+        </div>
+        <div class="ctrl-badge">
+          <span class="dot-green"></span> Gemini Active
+        </div>
+      </div>
+    </section>
+
+    <!-- ── RIGHT: SLOT PANEL ── -->
+    <section class="panel slot-panel reveal" style="--delay:200ms">
+      <div class="panel-header">
+        <div class="ph-left">
+          <h2 class="panel-title">Slot Visualization</h2>
+          <span class="panel-subtitle">4 rows × 6 cols · 24 total</span>
+        </div>
+        <div class="zone-legend">
+          <span class="legend-item"><span class="legend-dot free-dot"></span>FREE</span>
+          <span class="legend-item"><span class="legend-dot busy-dot"></span>BUSY</span>
+        </div>
+      </div>
+
+      <div class="zone-tabs">
+        <button class="zone-tab active">Level 1</button>
+        <button class="zone-tab">Level 2</button>
+        <button class="zone-tab">Level 3</button>
+      </div>
+
+      <div id="slotGrid" class="slot-grid"><!-- populated by JS --></div>
+
+      <!-- Mini stat below grid -->
+      <div class="slot-mini-stats">
+        <div class="sms-item sms-free">
+          <span class="sms-num" id="smsFree">--</span>
+          <span class="sms-label">Free</span>
+        </div>
+        <div class="sms-progress">
+          <div class="sms-fill" id="smsFill" style="width:0%"></div>
+        </div>
+        <div class="sms-item sms-occ">
+          <span class="sms-num" id="smsOcc">--</span>
+          <span class="sms-label">Busy</span>
+        </div>
+      </div>
+
+      <!-- Fastest Route -->
+      <div class="fastest-route">
+        <div class="fr-header">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13">
+            <path fill-rule="evenodd"
+              d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
+              clip-rule="evenodd" />
+          </svg>
+          FASTEST ROUTE TO OPEN SLOT
+        </div>
+        <div class="fr-card">
+          <div class="fr-icon">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
+              <path fill-rule="evenodd"
+                d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
+                clip-rule="evenodd" />
+            </svg>
+          </div>
+          <div class="fr-info">
+            <div class="fr-slot" id="frSlot">SUGGESTED SLOT: --</div>
+            <div class="fr-eta" id="frEta">ETA for incoming vehicle: --</div>
+          </div>
+          <div class="fr-arrow">→</div>
+        </div>
+      </div>
+
+      <!-- Detection Report -->
+      <div class="report-wrap">
+        <div class="report-header">
+          <div class="report-title-row">
+            <span class="report-icon">🧠</span>
+            <span class="report-title">DETECTION REPORT</span>
+          </div>
+          <span class="ai-badge">CLOUD · GEMINI VISION</span>
+        </div>
+        <div id="aiReport" class="report-box">
+          <span class="report-waiting">
+            <span class="spinner"></span>
+            Waiting for first Gemini analysis…
+          </span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ══════════════ AI PROCESSING LOG ══════════════ -->
+  <section class="log-section reveal" style="--delay:300ms">
+    <div class="log-header">
+      <div class="log-header-left">
+        <div class="log-icon">⚡</div>
+        <div>
+          <h2 class="log-title">AI Processing Log</h2>
+          <span class="log-meta" id="logMeta">0 events recorded</span>
+        </div>
+      </div>
+      <div class="log-actions">
+        <div class="log-live-badge"><span class="dot-green"></span> Live Stream</div>
+        <button class="btn-clear" onclick="clearLog()">Clear Log</button>
+      </div>
+    </div>
+
+    <div class="log-table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>TIMESTAMP</th>
+            <th>EVENT ID</th>
+            <th>ACTIVITY DESCRIPTION</th>
+            <th>CONFIDENCE</th>
+          </tr>
+        </thead>
+        <tbody id="logBody">
+          <tr>
+            <td colspan="4" class="log-empty">
+              <span class="spinner"></span> Waiting for Gemini analysis events…
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══════════════ FOOTER ══════════════ -->
+  <footer class="site-footer">
+    <div class="footer-left">
+      <div class="logo-mini">
+        <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+          <path d="M5 12 Q8 6 13 8 Q17 5 16 11 Q13 9 10 12 Q7 15 5 12Z" fill="#14b8a6" opacity="0.8" />
+        </svg>
+        ParkVision AI
+      </div>
+      <span class="footer-copy">© 2026 · Google Gemini Vision AI</span>
+    </div>
+    <div class="footer-right">
+      <span class="footer-chip">v1.0.0-STABLE</span>
+      <span class="footer-chip accent">Gemini 1.5 Flash</span>
+      <span class="footer-chip accent">REST API MODE</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+
+</html>

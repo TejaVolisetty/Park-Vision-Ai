@@ -1,0 +1,7 @@
+Flask
+flask-cors
+google-generativeai
+python-dotenv
+opencv-python
+numpy
+Pillow
