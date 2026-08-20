@@ -1,3 +1,4 @@
+<img width="1376" height="768" alt="proj_parkvision_1787215264863" src="https://github.com/user-attachments/assets/203d8975-6965-49d7-8191-587265973d4e" />
 # 🅿 ParkVision AI — Smart Parking Lot Detection System
 
 > Real-time parking lot occupancy detection powered by **Google Gemini 1.5 Flash Vision AI**.  
